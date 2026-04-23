@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OB Leads — Live Dashboard 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0b0d12;
+  --surface: #13161f;
+  --surface2: #1a1e2a;
+  --surface3: #202535;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.1);
+  --text: #e8ecf5;
+  --muted: #6b7492;
+  --accent: #3d7fff;
+  --green: #00c9a7;
+  --red: #ff5c5c;
+  --amber: #ffa940;
+  --purple: #9d7dff;
+  --pink: #f06292;
+  --font-h: 'Syne', sans-serif;
+  --font-b: 'DM Sans', sans-serif;
+  --r: 14px;
+  --r-sm: 8px;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-b);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* Loading screen */
+#loading {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 20px; z-index: 999;
+  transition: opacity 0.4s;
+}
+.loader-logo {
+  width: 56px; height: 56px;
+  background: var(--accent);
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-h); font-weight: 800; font-size: 22px; color: #fff;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.7;transform:scale(0.95)} }
+.loader-text { font-size: 13px; color: var(--muted); letter-spacing: 0.5px; }
+.loader-bar-wrap { width: 200px; height: 3px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.loader-bar { height: 100%; background: var(--accent); border-radius: 3px; width: 0%; transition: width 0.4s ease; }
+
+/* Header */
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 62px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.header-left { display: flex; align-items: center; gap: 14px; }
+.logo {
+  width: 36px; height: 36px;
+  background: var(--accent);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-h); font-weight: 800; font-size: 14px; color: #fff;
+  flex-shrink: 0;
+}
+.header-title { font-family: var(--font-h); font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+.header-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.header-right { display: flex; align-items: center; gap: 10px; }
+.live-badge {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(0,201,167,0.12);
+  border: 1px solid rgba(0,201,167,0.25);
+  color: var(--green);
+  padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 500;
+}
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 2s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.last-updated { font-size: 11px; color: var(--muted); }
+.refresh-btn {
+  background: var(--surface2); border: 1px solid var(--border2);
+  color: var(--text); padding: 6px 14px; border-radius: var(--r-sm);
+  font-size: 12px; font-family: var(--font-b); cursor: pointer;
+  transition: background 0.2s;
+}
+.refresh-btn:hover { background: var(--surface3); }
+
+/* Page */
+.page { padding: 28px 32px 56px; max-width: 1440px; margin: 0 auto; }
+.section-label {
+  font-family: var(--font-h); font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+  margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
+}
+.section-label::after { content:''; flex:1; height:1px; background: var(--border); }
+.gap { margin-top: 32px; }
+
+/* KPI */
+.kpi-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; margin-bottom: 28px; }
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px 18px;
+  position: relative; overflow: hidden;
+  transition: transform 0.2s, border-color 0.2s;
+  animation: fadeUp 0.5s ease both;
+}
+.kpi-card:hover { transform: translateY(-2px); border-color: var(--border2); }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.kpi-card:nth-child(1){animation-delay:0.05s}
+.kpi-card:nth-child(2){animation-delay:0.1s}
+.kpi-card:nth-child(3){animation-delay:0.15s}
+.kpi-card:nth-child(4){animation-delay:0.2s}
+.kpi-card:nth-child(5){animation-delay:0.25s}
+.kpi-top { height: 3px; border-radius: var(--r) var(--r) 0 0; position: absolute; top:0;left:0;right:0; }
+.kpi-icon-wrap { width: 32px; height: 32px; border-radius: var(--r-sm); display:flex;align-items:center;justify-content:center; margin-bottom: 14px; font-size:15px; }
+.kpi-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 5px; }
+.kpi-value { font-family: var(--font-h); font-size: 26px; font-weight: 800; line-height: 1; margin-bottom: 5px; }
+.kpi-sub { font-size: 11px; color: var(--muted); }
+
+/* Card */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 22px;
+  animation: fadeUp 0.5s ease 0.2s both;
+}
+.card-title { font-family: var(--font-h); font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.card-sub { font-size: 11px; color: var(--muted); margin-bottom: 18px; }
+
+/* Grids */
+.grid-3 { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.grid-3-eq { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 28px; }
+
+/* Funnel */
+.funnel-item { display:flex; align-items:center; gap:14px; padding:11px 0; border-bottom:1px solid var(--border); }
+.funnel-item:last-child { border-bottom:none; }
+.funnel-num { font-family:var(--font-h); font-size:22px; font-weight:800; min-width:90px; }
+.funnel-info { flex:1; }
+.funnel-name { font-size:12px; color:var(--text); margin-bottom:5px; }
+.prog-track { background:rgba(255,255,255,0.05); border-radius:4px; height:4px; }
+.prog-fill { height:4px; border-radius:4px; transition: width 1s ease; }
+.funnel-pct { font-size:11px; color:var(--muted); min-width:42px; text-align:right; }
+
+/* Agent cards */
+.agent-wrap { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.agent-card { background:var(--surface2); border-radius:var(--r-sm); padding:14px; }
+.agent-name { font-family:var(--font-h); font-size:13px; font-weight:600; margin-bottom:10px; }
+.agent-row { display:flex; justify-content:space-between; margin-bottom:3px; }
+.agent-label { font-size:11px; color:var(--muted); }
+.agent-val { font-size:11px; font-weight:500; }
+
+/* Table */
+.table-wrap { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); overflow:hidden; margin-bottom:28px; animation: fadeUp 0.5s ease 0.3s both; }
+.table-head-bar { padding:18px 22px 14px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+table { width:100%; border-collapse:collapse; }
+thead tr { background:rgba(255,255,255,0.025); }
+thead th { padding:10px 18px; text-align:left; font-size:10px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.8px; border-bottom:1px solid var(--border); white-space:nowrap; }
+tbody tr { border-bottom:1px solid var(--border); transition:background 0.15s; }
+tbody tr:last-child { border-bottom:none; }
+tbody tr:hover { background:rgba(255,255,255,0.025); }
+tbody td { padding:12px 18px; font-size:13px; }
+.td-loc { display:flex; align-items:center; gap:8px; font-weight:500; }
+.loc-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.num-bold { font-family:var(--font-h); font-weight:700; }
+
+/* Pills */
+.pill { display:inline-block; padding:3px 9px; border-radius:20px; font-size:10px; font-weight:600; letter-spacing:0.3px; }
+.pill-green { background:rgba(0,201,167,0.12); color:var(--green); }
+.pill-red { background:rgba(255,92,92,0.12); color:var(--red); }
+.pill-amber { background:rgba(255,169,64,0.12); color:var(--amber); }
+.pill-blue { background:rgba(61,127,255,0.12); color:var(--accent); }
+.pill-purple { background:rgba(157,125,255,0.12); color:var(--purple); }
+
+/* Insights */
+.insights { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:28px; }
+.insight {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:18px 20px;
+  border-left:3px solid;
+  animation: fadeUp 0.5s ease 0.35s both;
+}
+.insight.blue { border-left-color:var(--accent); }
+.insight.green { border-left-color:var(--green); }
+.insight.amber { border-left-color:var(--amber); }
+.insight.red { border-left-color:var(--red); }
+.insight.purple { border-left-color:var(--purple); }
+.insight-title { font-family:var(--font-h); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; }
+.insight.blue .insight-title { color:var(--accent); }
+.insight.green .insight-title { color:var(--green); }
+.insight.amber .insight-title { color:var(--amber); }
+.insight.red .insight-title { color:var(--red); }
+.insight.purple .insight-title { color:var(--purple); }
+.insight-text { font-size:12px; color:var(--muted); line-height:1.65; }
+
+/* Error state */
+.error-box { background:rgba(255,92,92,0.08); border:1px solid rgba(255,92,92,0.2); border-radius:var(--r); padding:20px 24px; color:var(--red); font-size:13px; margin-bottom:20px; }
+
+@media(max-width:1100px) { .kpi-grid{grid-template-columns:repeat(3,1fr)} .grid-3{grid-template-columns:1fr 1fr} }
+@media(max-width:720px) { .page{padding:16px 16px 40px} .kpi-grid{grid-template-columns:1fr 1fr} .grid-3,.grid-2,.grid-3-eq,.insights{grid-template-columns:1fr} .header{padding:0 16px} }
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loading">
+  <div class="loader-logo">OB</div>
+  <div class="loader-text" id="loader-msg">Connecting to Google Sheets…</div>
+  <div class="loader-bar-wrap"><div class="loader-bar" id="loader-bar"></div></div>
+</div>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo">OB</div>
+    <div>
+      <div class="header-title">Onground Customers Activation</div>
+      <div class="header-sub">OB Leads — Live Dashboard 2026</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div>Live</div>
+    <div class="last-updated" id="last-updated">—</div>
+    <button class="refresh-btn" onclick="loadData()">↻ Refresh</button>
+  </div>
+</header>
+
+<main class="page" id="main-content" style="display:none">
+
+  <div id="error-area"></div>
+
+  <!-- KPI Cards -->
+  <div class="section-label">Campaign Overview</div>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-top" style="background:var(--accent)"></div>
+      <div class="kpi-icon-wrap" style="background:rgba(61,127,255,0.12)">📋</div>
+      <div class="kpi-label">Total Leads</div>
+      <div class="kpi-value" id="kpi-total" style="color:var(--accent)">—</div>
+      <div class="kpi-sub" id="kpi-total-sub">Loading…</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-top" style="background:var(--amber)"></div>
+      <div class="kpi-icon-wrap" style="background:rgba(255,169,64,0.12)">📞</div>
+      <div class="kpi-label">Calls Made</div>
+      <div class="kpi-value" id="kpi-called" style="color:var(--amber)">—</div>
+      <div class="kpi-sub" id="kpi-called-sub">Loading…</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-top" style="background:var(--green)"></div>
+      <div class="kpi-icon-wrap" style="background:rgba(0,201,167,0.12)">✅</div>
+      <div class="kpi-label">Answered</div>
+      <div class="kpi-value" id="kpi-answered" style="color:var(--green)">—</div>
+      <div class="kpi-sub" id="kpi-answered-sub">Loading…</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-top" style="background:var(--purple)"></div>
+      <div class="kpi-icon-wrap" style="background:rgba(157,125,255,0.12)">🛒</div>
+      <div class="kpi-label">Orders Placed</div>
+      <div class="kpi-value" id="kpi-orders" style="color:var(--purple)">—</div>
+      <div class="kpi-sub" id="kpi-orders-sub">Loading…</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-top" style="background:var(--red)"></div>
+      <div class="kpi-icon-wrap" style="background:rgba(255,92,92,0.12)">📉</div>
+      <div class="kpi-label">Conversion Rate</div>
+      <div class="kpi-value" id="kpi-conv" style="color:var(--red)">—</div>
+      <div class="kpi-sub" id="kpi-conv-sub">Loading…</div>
+    </div>
+  </div>
+
+  <!-- Row 1: Funnel + Call Status + Agents -->
+  <div class="section-label gap">Funnel & Call Performance</div>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">Lead-to-order funnel</div>
+      <div class="card-sub">Drop-off at each stage</div>
+      <div id="funnel-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Call outcome breakdown</div>
+      <div class="card-sub">Distribution of all calls made</div>
+      <div style="position:relative;height:190px"><canvas id="callDonut" role="img" aria-label="Donut chart of call outcomes"></canvas></div>
+      <div id="call-legend" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Agent performance</div>
+      <div class="card-sub">Orders & contact rates per agent</div>
+      <div class="agent-wrap" id="agent-cards"></div>
+    </div>
+  </div>
+
+  <!-- Row 2: Rejections + Categories -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Rejection reasons</div>
+      <div class="card-sub">Why leads didn't convert after answering</div>
+      <div style="position:relative;height:250px"><canvas id="rejChart" role="img" aria-label="Rejection reasons bar chart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Product interest categories</div>
+      <div class="card-sub">What leads are interested in buying</div>
+      <div style="position:relative;height:250px"><canvas id="catChart" role="img" aria-label="Product category interest bar chart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row 3: Platforms + Prior experience -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Platforms customers already use</div>
+      <div class="card-sub">Prior online shopping behavior</div>
+      <div style="position:relative;height:220px"><canvas id="platChart" role="img" aria-label="Competitor platforms bar chart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Prior online ordering experience</div>
+      <div class="card-sub">Has the lead ordered online before?</div>
+      <div style="position:relative;height:180px"><canvas id="expDonut" role="img" aria-label="Prior experience donut chart"></canvas></div>
+      <div id="exp-legend" style="display:flex;gap:16px;margin-top:10px;justify-content:center;"></div>
+    </div>
+  </div>
+
+  <!-- Location Table -->
+  <div class="section-label gap">Location Performance</div>
+  <div class="table-wrap">
+    <div class="table-head-bar">
+      <div>
+        <div class="card-title">Per-location breakdown</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">All locations in this sheet</div>
+      </div>
+      <div id="table-count" style="font-size:11px;color:var(--muted);"></div>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Location</th>
+            <th>Total Leads</th>
+            <th>Calls Made</th>
+            <th>Answered</th>
+            <th>Contact Rate</th>
+            <th>Orders</th>
+            <th>Conv. Rate</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="loc-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Insights -->
+  <div class="section-label">Key Insights</div>
+  <div class="insights" id="insights-grid"></div>
+
+</main>
+
+<script>
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQHzSNYPXzehuaqqVuFFtgLccx-EA1-NiBFM8advQgrp3cFnOMasD8c86RVu6mmLJm21KyOUtrkc8kW/pub?output=csv';
+const PROXIES = [
+  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  url => `https://thingproxy.freeboard.io/fetch/${url}`,
+];
+
+const COLORS = ['#3d7fff','#9d7dff','#f06292','#00c9a7','#ffa940','#ff5c5c','#7a82a0','#4dd0e1','#aed581'];
+const muted = '#6b7492';
+const gridColor = 'rgba(255,255,255,0.04)';
+
+let charts = {};
+
+function setLoader(msg, pct) {
+  document.getElementById('loader-msg').textContent = msg;
+  document.getElementById('loader-bar').style.width = pct + '%';
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g,''));
+  return lines.slice(1).map(line => {
+    const vals = [];
+    let cur = '', inQ = false;
+    for (let ch of line) {
+      if (ch === '"') { inQ = !inQ; }
+      else if (ch === ',' && !inQ) { vals.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+    vals.push(cur.trim());
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = (vals[i] || '').replace(/^"|"$/g,''));
+    return obj;
+  });
+}
+
+function colMatch(row, patterns) {
+  const keys = Object.keys(row);
+  for (const p of patterns) {
+    const found = keys.find(k => k.includes(p));
+    if (found) return found;
+  }
+  return null;
+}
+
+function fmt(n) { return n >= 1000 ? (n/1000).toFixed(1)+'k' : n.toString(); }
+function pct(a,b) { return b > 0 ? (a/b*100).toFixed(1)+'%' : '—'; }
+
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function buildDonut(id, labels, data, colors) {
+  destroyChart(id);
+  charts[id] = new Chart(document.getElementById(id), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0, hoverOffset: 5 }] },
+    options: {
+      cutout: '68%', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.label}: ${c.parsed.toFixed(1)}%` } } }
+    }
+  });
+}
+
+function buildHBar(id, labels, data, color) {
+  destroyChart(id);
+  charts[id] = new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: color, borderRadius: 4, borderWidth: 0 }] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: gridColor }, ticks: { color: muted, font: { size: 11 } }, border: { color: 'transparent' } },
+        y: { grid: { display: false }, ticks: { color: muted, font: { size: 11 }, crossAlign: 'far' }, border: { color: 'transparent' } }
+      }
+    }
+  });
+}
+
+function buildVBar(id, labels, data, colors) {
+  destroyChart(id);
+  charts[id] = new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderRadius: 4, borderWidth: 0 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: muted, font: { size: 11 }, autoSkip: false, maxRotation: 20 }, border: { color: 'transparent' } },
+        y: { grid: { color: gridColor }, ticks: { color: muted, font: { size: 11 }, callback: v => v >= 1000 ? (v/1000)+'k' : v }, border: { color: 'transparent' } }
+      }
+    }
+  });
+}
+
+function countBy(rows, keyFn) {
+  const map = {};
+  rows.forEach(r => { const k = keyFn(r); if (k) map[k] = (map[k]||0)+1; });
+  return map;
+}
+
+function topN(map, n) {
+  return Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,n);
+}
+
+function renderInsights(data) {
+  const total = data.length;
+  const called = data.filter(r => r._callStatus).length;
+  const answered = data.filter(r => r._callStatus === 'answered').length;
+  const orders = data.filter(r => r._hasOrder).length;
+  const notPriority = data.filter(r => r._recap && r._recap.toLowerCase().includes('not priority')).length;
+  const convRate = answered > 0 ? (orders/answered*100).toFixed(1) : 0;
+  const uncalled = total - called;
+
+  const insights = [
+    {
+      cls: 'blue', title: '📋 Uncalled leads',
+      text: `${fmt(uncalled)} leads (${pct(uncalled,total)}) have never been called. Prioritise these — even a 20% contact rate could unlock dozens more orders.`
+    },
+    {
+      cls: 'amber', title: '💸 Discount objection',
+      text: `"Wants a discount" is the #1 rejection reason. Equip agents with a standard voucher offer (50–100 EGP) to close hesitant buyers on the call.`
+    },
+    {
+      cls: answered > 0 && convRate < 5 ? 'red' : 'green',
+      title: answered > 0 && convRate < 5 ? '⚠️ Low conversion' : '🏆 Conversion rate',
+      text: `${convRate}% of answered calls placed an order. ${convRate < 5 ? 'Benchmark target is 10%+ — review agent scripts and offer structure.' : 'Above baseline — keep reinforcing what is working in your pitch.'}`
+    },
+    {
+      cls: 'purple', title: '🔁 Not priority leads',
+      text: `${notPriority} answered calls were logged as "Not priority". Many hide warm prospects — build a structured WhatsApp follow-up flow to recapture them.`
+    },
+    {
+      cls: 'green', title: '📱 Mobiles = quick wins',
+      text: `Mobile & tablet leads show the highest intent. These customers already use Amazon/Noon — position your offer as same convenience, better deal.`
+    },
+    {
+      cls: 'amber', title: '🔒 Trust barrier',
+      text: `Distrust of online transactions & preference for physical shopping account for ~40% of rejections. Build a COD + free returns script specifically for these objections.`
+    }
+  ];
+
+  document.getElementById('insights-grid').innerHTML = insights.map(i => `
+    <div class="insight ${i.cls}">
+      <div class="insight-title">${i.title}</div>
+      <div class="insight-text">${i.text}</div>
+    </div>
+  `).join('');
+}
+
+async function loadData() {
+  setLoader('Fetching data from Google Sheets…', 15);
+  document.getElementById('loading').style.display = 'flex';
+  document.getElementById('loading').style.opacity = '1';
+  document.getElementById('main-content').style.display = 'none';
+  document.getElementById('error-area').innerHTML = '';
+
+  try {
+    setLoader('Loading CSV...'  , 40);
+    let text = null, lastErr = '';
+    const attempts = [
+      () => fetch(CSV_URL),
+      ...PROXIES.map(p => () => fetch(p(CSV_URL)))
+    ];
+    for (let i = 0; i < attempts.length; i++) {
+      try {
+        setLoader(i === 0 ? 'Fetching from Google Sheets...': `Trying proxy ${i}...`, 40 + i * 8);
+        const r = await attempts[i]();
+        if (r.ok) { text = await r.text(); break; }
+        lastErr = `HTTP ${r.status}`;
+      } catch(e) { lastErr = e.message; }
+    }
+    if (!text) throw new Error(`Could not load sheet. Last error: ${lastErr}. Please check the sheet is published publicly.`);
+
+    setLoader('Parsing records…', 65);
+    const raw = parseCSV(text);
+    if (!raw.length) throw new Error('No data rows found in sheet.');
+
+    // Detect columns
+    const sample = raw[0];
+    const csKey = colMatch(sample, ['Call Status','call status','CallStatus']);
+    const orderKey = colMatch(sample, ['New Order','new order','NewOrder']);
+    const amtKey = colMatch(sample, ['Order Amount','order amount']);
+    const agentKey = colMatch(sample, ['Agent Name','agent name','Agent']);
+    const locKey = colMatch(sample, ['الموقع','Location','location']);
+    const catKey = colMatch(sample, ['يهتم','Interested','interested','category']);
+    const platKey = colMatch(sample, ['جهة','platform','Platform','من خلال']);
+    const expKey = colMatch(sample, ['طلب اونلاين','ordered online','العميل طلب']);
+    const recapKey = colMatch(sample, ['Call Recap','call recap','Recap']);
+    const rejKey = colMatch(sample, ['عدم اهتمام','rejection','Rejection','في حالة']);
+
+    // Enrich rows
+    const data = raw.map(r => ({
+      ...r,
+      _callStatus: csKey ? (r[csKey]||'').toLowerCase().trim() : '',
+      _hasOrder: orderKey ? !!(r[orderKey]||'').trim() && !(r[orderKey]||'').trim().includes('#') : false,
+      _amount: amtKey ? parseFloat((r[amtKey]||'').replace(/[^0-9.]/g,'')) || 0 : 0,
+      _agent: agentKey ? (r[agentKey]||'').trim() : '',
+      _location: locKey ? (r[locKey]||'').trim() : '',
+      _category: catKey ? (r[catKey]||'').trim() : '',
+      _platform: platKey ? (r[platKey]||'').trim() : '',
+      _experience: expKey ? (r[expKey]||'').trim() : '',
+      _recap: recapKey ? (r[recapKey]||'').trim() : '',
+      _rejection: rejKey ? (r[rejKey]||'').trim() : '',
+    }));
+
+    setLoader('Building dashboard…', 85);
+
+    // ---- KPIs ----
+    const total = data.length;
+    const called = data.filter(r => r._callStatus).length;
+    const answered = data.filter(r => r._callStatus === 'answered').length;
+    const noAnswer = data.filter(r => r._callStatus === 'no answer').length;
+    const orders = data.filter(r => r._hasOrder).length;
+    const convOfAnswered = answered > 0 ? (orders/answered*100).toFixed(1) : 0;
+    const convOverall = total > 0 ? (orders/total*100).toFixed(2) : 0;
+    const contactRate = called > 0 ? (answered/called*100).toFixed(1) : 0;
+
+    document.getElementById('kpi-total').textContent = total.toLocaleString();
+    document.getElementById('kpi-total-sub').textContent = `Leads in this sheet`;
+    document.getElementById('kpi-called').textContent = called.toLocaleString();
+    document.getElementById('kpi-called-sub').textContent = `${pct(called,total)} of total leads`;
+    document.getElementById('kpi-answered').textContent = answered.toLocaleString();
+    document.getElementById('kpi-answered-sub').textContent = `${contactRate}% contact rate`;
+    document.getElementById('kpi-orders').textContent = orders.toLocaleString();
+    document.getElementById('kpi-orders-sub').textContent = `${convOfAnswered}% of answered`;
+    document.getElementById('kpi-conv').textContent = convOverall + '%';
+    document.getElementById('kpi-conv-sub').textContent = `Orders ÷ total leads`;
+
+    // ---- Funnel ----
+    const funnelData = [
+      { label: 'Total leads captured', val: total, color: '#3d7fff', base: total },
+      { label: 'Calls attempted', val: called, color: '#ffa940', base: total },
+      { label: 'Calls answered', val: answered, color: '#9d7dff', base: total },
+      { label: 'Orders placed', val: orders, color: '#00c9a7', base: total },
+    ];
+    document.getElementById('funnel-list').innerHTML = funnelData.map(f => `
+      <div class="funnel-item">
+        <div class="funnel-num" style="color:${f.color}">${f.val.toLocaleString()}</div>
+        <div class="funnel-info">
+          <div class="funnel-name">${f.label}</div>
+          <div class="prog-track"><div class="prog-fill" style="width:${Math.max((f.val/f.base)*100,0.5)}%;background:${f.color}"></div></div>
+        </div>
+        <div class="funnel-pct">${pct(f.val,total)}</div>
+      </div>
+    `).join('');
+
+    // ---- Call status donut ----
+    const other = called - answered - noAnswer;
+    const callLabels = ['Answered','No Answer','Other'];
+    const callData = [answered, noAnswer, Math.max(other,0)];
+    const callColors = ['#00c9a7','#ff5c5c','#7a82a0'];
+    buildDonut('callDonut', callLabels, callData.map((v,i) => called>0?(v/called*100):0), callColors);
+    document.getElementById('call-legend').innerHTML = callLabels.map((l,i) =>
+      `<span style="display:flex;align-items:center;gap:5px;font-size:10px;color:${muted}"><span style="width:9px;height:9px;border-radius:2px;background:${callColors[i]};display:inline-block"></span>${l} ${called>0?((callData[i]/called*100).toFixed(0))+'%':''}</span>`
+    ).join('');
+
+    // ---- Agents ----
+    const agentMap = {};
+    data.forEach(r => {
+      if (!r._agent) return;
+      if (!agentMap[r._agent]) agentMap[r._agent] = { called:0, answered:0, orders:0 };
+      if (r._callStatus) agentMap[r._agent].called++;
+      if (r._callStatus === 'answered') agentMap[r._agent].answered++;
+      if (r._hasOrder) agentMap[r._agent].orders++;
+    });
+    const agents = Object.entries(agentMap).sort((a,b) => b[1].orders - a[1].orders).slice(0,4);
+    document.getElementById('agent-cards').innerHTML = agents.length ? agents.map(([name, s]) => `
+      <div class="agent-card">
+        <div class="agent-name">${name}</div>
+        <div class="agent-row"><span class="agent-label">Calls</span><span class="agent-val">${s.called.toLocaleString()}</span></div>
+        <div class="agent-row"><span class="agent-label">Answered</span><span class="agent-val">${s.answered} (${pct(s.answered,s.called)})</span></div>
+        <div class="agent-row"><span class="agent-label">Orders</span><span class="agent-val" style="color:var(--green)">${s.orders}</span></div>
+        <div class="agent-row"><span class="agent-label">Conv.</span><span class="agent-val" style="color:var(--green)">${pct(s.orders,s.answered)}</span></div>
+      </div>
+    `).join('') : '<div style="color:var(--muted);font-size:12px">No agent data found.</div>';
+
+    // ---- Rejection reasons ----
+    const rejMap = countBy(data.filter(r => r._rejection && r._rejection.length > 2), r => r._rejection);
+    const rejTop = topN(rejMap, 7);
+    if (rejTop.length) {
+      buildHBar('rejChart',
+        rejTop.map(([l]) => l.length > 28 ? l.slice(0,26)+'…' : l),
+        rejTop.map(([,v]) => v),
+        '#3d7fff'
+      );
+    }
+
+    // ---- Categories ----
+    const catMap = countBy(data.filter(r => r._category && r._category.length > 1 && !r._category.includes('#')), r => r._category);
+    const catTop = topN(catMap, 8);
+    if (catTop.length) {
+      buildHBar('catChart',
+        catTop.map(([l]) => l.length > 25 ? l.slice(0,23)+'…' : l),
+        catTop.map(([,v]) => v),
+        COLORS
+      );
+    }
+
+    // ---- Platforms ----
+    const platMap = countBy(
+      data.filter(r => r._platform && r._platform.length > 1 && !['#value!','nan',''].includes(r._platform.toLowerCase())),
+      r => r._platform
+    );
+    const platTop = topN(platMap, 6);
+    if (platTop.length) {
+      buildVBar('platChart',
+        platTop.map(([l]) => l),
+        platTop.map(([,v]) => v),
+        '#ffa940'
+      );
+    }
+
+    // ---- Prior experience donut ----
+    const yesExp = data.filter(r => (r._experience||'').includes('نعم') || (r._experience||'').toLowerCase() === 'yes').length;
+    const noExp = data.filter(r => (r._experience||'').includes('لا') || (r._experience||'').toLowerCase() === 'no').length;
+    if (yesExp + noExp > 0) {
+      const tot = yesExp + noExp;
+      buildDonut('expDonut', ['Ordered before','First-time'],
+        [(yesExp/tot*100), (noExp/tot*100)],
+        ['#3d7fff','#9d7dff']
+      );
+      document.getElementById('exp-legend').innerHTML = `
+        <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:${muted}"><span style="width:9px;height:9px;border-radius:2px;background:#3d7fff;display:inline-block"></span>Ordered before ${(yesExp/tot*100).toFixed(0)}%</span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:${muted}"><span style="width:9px;height:9px;border-radius:2px;background:#9d7dff;display:inline-block"></span>First-time ${(noExp/tot*100).toFixed(0)}%</span>
+      `;
+    }
+
+    // ---- Location table ----
+    const locMap = {};
+    data.forEach(r => {
+      const loc = r._location || 'Unknown';
+      if (!locMap[loc]) locMap[loc] = { total:0, called:0, answered:0, orders:0 };
+      locMap[loc].total++;
+      if (r._callStatus) locMap[loc].called++;
+      if (r._callStatus === 'answered') locMap[loc].answered++;
+      if (r._hasOrder) locMap[loc].orders++;
+    });
+    const locColors = ['#3d7fff','#00c9a7','#9d7dff','#ffa940','#ff5c5c','#f06292','#4dd0e1','#aed581','#7a82a0'];
+    const locs = Object.entries(locMap).sort((a,b) => b[1].total - a[1].total);
+    document.getElementById('table-count').textContent = `${locs.length} location${locs.length!==1?'s':''}`;
+    document.getElementById('loc-table-body').innerHTML = locs.map(([loc, s], i) => {
+      const cr = s.called > 0 ? s.answered/s.called*100 : 0;
+      const conv = s.answered > 0 ? s.orders/s.answered*100 : 0;
+      const crPill = cr === 0 ? 'pill-blue' : cr < 25 ? 'pill-red' : cr < 40 ? 'pill-amber' : 'pill-green';
+      const convPill = s.answered === 0 ? 'pill-blue' : conv === 0 ? 'pill-red' : conv < 5 ? 'pill-amber' : 'pill-green';
+      const statusLabel = s.called === 0 ? ['Pending','pill-blue'] : s.orders > 0 ? ['Converting','pill-green'] : s.answered > 0 ? ['Active','pill-amber'] : ['No answers','pill-red'];
+      return `
+        <tr>
+          <td><div class="td-loc"><span class="loc-dot" style="background:${locColors[i%locColors.length]}"></span>${loc}</div></td>
+          <td class="num-bold">${s.total.toLocaleString()}</td>
+          <td>${s.called > 0 ? s.called.toLocaleString() : '—'}</td>
+          <td>${s.answered > 0 ? s.answered.toLocaleString() : '—'}</td>
+          <td>${s.called > 0 ? `<span class="pill ${crPill}">${cr.toFixed(1)}%</span>` : '<span class="pill pill-blue">—</span>'}</td>
+          <td class="num-bold">${s.orders > 0 ? s.orders : '—'}</td>
+          <td>${s.answered > 0 ? `<span class="pill ${convPill}">${conv.toFixed(1)}%</span>` : '—'}</td>
+          <td><span class="pill ${statusLabel[1]}">${statusLabel[0]}</span></td>
+        </tr>
+      `;
+    }).join('');
+
+    // ---- Insights ----
+    renderInsights(data);
+
+    // ---- Done ----
+    document.getElementById('last-updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    setLoader('Done!', 100);
+    setTimeout(() => {
+      document.getElementById('loading').style.opacity = '0';
+      setTimeout(() => {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('main-content').style.display = 'block';
+      }, 350);
+    }, 300);
+
+  } catch (err) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('main-content').style.display = 'block';
+    document.getElementById('error-area').innerHTML = `
+      <div class="error-box">
+        ⚠️ Could not load data: ${err.message}. Make sure the Google Sheet is published and shared publicly, then click <strong>↻ Refresh</strong>.
+      </div>`;
+  }
+}
+
+loadData();
+</script>
+</body>
+</html>
